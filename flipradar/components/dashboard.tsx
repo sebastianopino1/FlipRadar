@@ -154,7 +154,7 @@ export default function Dashboard() {
     e.preventDefault();
     if (!supabase || !userEmail.trim()) return;
     setAuthLoading(true);
-    const { error } = await supabase.auth.signInWithOtp({ email: userEmail.trim(), options: { emailRedirectTo: window.location.origin } });
+    const { error } = await supabase.auth.signInWithOtp({ email: userEmail.trim(), options: { emailRedirectTo: process.env.NEXT_PUBLIC_SITE_URL || window.location.origin } });
     setAuthLoading(false);
     setNotice(error ? "Accesso non riuscito: " + error.message : "Controlla la tua email: ti abbiamo inviato un link di accesso.");
   }

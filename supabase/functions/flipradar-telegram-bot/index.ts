@@ -155,7 +155,7 @@ Deno.serve(async (req: Request) => {
   // Procedura guidata Telegram per creare una ricerca senza comandi con parametri.
   if (text === "📡 Nuova ricerca") {
     await admin.from("telegram_bot_states").upsert({chat_id:String(chatId),user_id:connection.user_id,step:"category",payload:{},updated_at:new Date().toISOString()},{onConflict:"chat_id"});
-    return json({method:"sendMessage",chat_id,text:"🧭 NUOVA RICERCA\\n\\nScegli una categoria scrivendone il nome:\\n🎮 Gaming\\n👟 Sneakers\\n👕 Abbigliamento\\n👜 Borse e accessori\\n📱 Elettronica\\n⌚ Orologi\\n🏠 Casa\\n📦 Altro\\n\\nPer interrompere: /annulla",reply_markup:{remove_keyboard:true}});
+    return json({method:"sendMessage",chat_id,text:"🧭 NUOVA RICERCA\n\nScegli una categoria scrivendone il nome:\n🎮 Gaming\n👟 Sneakers\n👕 Abbigliamento\n👜 Borse e accessori\n📱 Elettronica\n⌚ Orologi\n🏠 Casa\n📦 Altro\n\nPer interrompere: /annulla",reply_markup:{remove_keyboard:true}});
   }
   if (/^\\/annulla(?:@\\w+)?$/i.test(text)) {
     await admin.from("telegram_bot_states").delete().eq("chat_id",String(chatId));
@@ -167,20 +167,20 @@ Deno.serve(async (req: Request) => {
     if (wizardState.step === "category") {
       payload.category = text.slice(0,80);
       await admin.from("telegram_bot_states").update({step:"product",payload,updated_at:new Date().toISOString()}).eq("chat_id",String(chatId));
-      return reply(chatId,"Perfetto. Quale prodotto, marca o modello vuoi cercare?\\nEsempio: Nintendo Switch OLED, Nike Dunk, giacca The North Face.");
+      return reply(chatId,"Perfetto. Quale prodotto, marca o modello vuoi cercare?\nEsempio: Nintendo Switch OLED, Nike Dunk, giacca The North Face.");
     }
     if (wizardState.step === "product") {
       if (text.length < 2) return reply(chatId,"Scrivi il nome del prodotto o modello (almeno 2 caratteri).");
       payload.keywords = text.slice(0,180);
       await admin.from("telegram_bot_states").update({step:"max_price",payload,updated_at:new Date().toISOString()}).eq("chat_id",String(chatId));
-      return reply(chatId,"Qual è il prezzo massimo che vuoi pagare?\\nScrivi solo l'importo in euro, ad esempio 150.");
+      return reply(chatId,"Qual è il prezzo massimo che vuoi pagare?\nScrivi solo l'importo in euro, ad esempio 150.");
     }
     if (wizardState.step === "max_price") {
       const n = Number(text.replace(",",".").replace(/[^0-9.]/g,""));
       if (!Number.isFinite(n) || n <= 0 || n > 100000) return reply(chatId,"Importo non valido. Scrivi un numero, ad esempio 150.");
       payload.max_price = n;
       await admin.from("telegram_bot_states").update({step:"min_profit",payload,updated_at:new Date().toISOString()}).eq("chat_id",String(chatId));
-      return reply(chatId,"Qual è l'utile netto minimo che desideri ottenere?\\nScrivi un importo in euro, ad esempio 30. Se non hai una soglia, scrivi 0.");
+      return reply(chatId,"Qual è l'utile netto minimo che desideri ottenere?\nScrivi un importo in euro, ad esempio 30. Se non hai una soglia, scrivi 0.");
     }
     if (wizardState.step === "min_profit") {
       const n = Number(text.replace(",",".").replace(/[^0-9.]/g,""));
@@ -198,7 +198,7 @@ Deno.serve(async (req: Request) => {
       }).select("id,name").single();
       await admin.from("telegram_bot_states").delete().eq("chat_id",String(chatId));
       if (error || !created) return reply(chatId,"Non sono riuscito a salvare la ricerca. Riprova premendo 📡 Nuova ricerca.");
-      return reply(chatId,"✅ RICERCA CREATA\\n\\nCategoria: "+payload.category+"\\nProdotto: "+created.name+"\\nPrezzo massimo: "+Number(payload.max_price).toFixed(2)+" €\\nUtile minimo: "+Number(payload.min_net_profit).toFixed(2)+" €\\nEsclusioni: "+(payload.exclude_terms.length?payload.exclude_terms.join(", "):"nessuna")+"\\n\\nLa ricerca è salvata. Gli avvisi dipendono dagli annunci Vinted che importi o inoltri al bot.");
+      return reply(chatId,"✅ RICERCA CREATA\n\nCategoria: "+payload.category+"\nProdotto: "+created.name+"\nPrezzo massimo: "+Number(payload.max_price).toFixed(2)+" €\nUtile minimo: "+Number(payload.min_net_profit).toFixed(2)+" €\nEsclusioni: "+(payload.exclude_terms.length?payload.exclude_terms.join(", "):"nessuna")+"\n\nLa ricerca è salvata. Gli avvisi dipendono dagli annunci Vinted che importi o inoltri al bot.");
     }
   }
 
@@ -209,7 +209,7 @@ Deno.serve(async (req: Request) => {
     return reply(chatId, "Telegram scollegato da FLIPRADAR.");
   }
   if (text === "❓ Aiuto") return reply(chatId, "Comandi: /nuova PAROLE | PREZZO_MAX | UTILE_MIN; /ricerche; /pausa CODICE; /attiva CODICE; /elimina CODICE; /occasioni; /statistiche. Inoltra anche notifiche Vinted con titolo, prezzo e link.");
-  if (text === "📡 Nuova ricerca") return reply(chatId, "Per creare una ricerca invia:\n/nuova Nintendo Switch OLED | 150 | 30\nDove 150 è il prezzo massimo in euro e 30 l'utile minimo richiesto.");
+
   if (text === "🔎 Le mie ricerche") return reply(chatId, "Usa /ricerche per vedere le tue ricerche e i codici di gestione.");
   if (text === "💎 Occasioni") return reply(chatId, "Usa /occasioni per vedere le migliori occasioni già importate.");
   if (text === "📊 Statistiche" || /^\/statistiche(?:@\w+)?$/i.test(text)) {

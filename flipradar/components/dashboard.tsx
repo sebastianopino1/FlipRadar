@@ -79,6 +79,8 @@ export default function Dashboard() {
   const [enabledSources, setEnabledSources] = useState(0);
   const [dataLoading, setDataLoading] = useState(false);
   const [userEmail, setUserEmail] = useState("");
+  const [userPassword, setUserPassword] = useState("");
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const [signedIn, setSignedIn] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [dbReady, setDbReady] = useState(false);
@@ -152,11 +154,22 @@ export default function Dashboard() {
 
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
-    if (!supabase || !userEmail.trim()) return;
+    if (!supabase || !userEmail.trim() || !userPassword) return;
     setAuthLoading(true);
-    const { error } = await supabase.auth.signInWithOtp({ email: userEmail.trim(), options: { emailRedirectTo: process.env.NEXT_PUBLIC_SITE_URL || window.location.origin } });
+    const result = authMode === "signup"
+      ? await supabase.auth.signUp({ email: userEmail.trim(), password: userPassword })
+      : await supabase.auth.signInWithPassword({ email: userEmail.trim(), password: userPassword });
     setAuthLoading(false);
-    setNotice(error ? "Accesso non riuscito: " + error.message : "Controlla la tua email: ti abbiamo inviato un link di accesso.");
+    if (result.error) {
+      setNotice("Accesso non riuscito: " + result.error.message);
+      return;
+    }
+    if (authMode === "signup" && !result.data.session) {
+      setNotice("Registrazione inviata. Se la conferma email è ancora attiva su Supabase, dovrai confermare l'indirizzo prima di accedere. Disattiva prima la conferma email nelle impostazioni Auth.");
+      return;
+    }
+    setNotice(authMode === "signup" ? "Account creato e accesso effettuato." : "Accesso effettuato.");
+    setUserPassword("");
   }
 
   async function signOut() {
@@ -328,10 +341,10 @@ export default function Dashboard() {
         <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> RESALE COMMAND CENTER</div><h1>{activeNav === "Dashboard" ? "Dashboard" : activeNav}</h1><p>Individua le occasioni. Valuta il margine. Muoviti prima degli altri.</p></div><button className="primary-btn" onClick={() => { setActiveNav("Le mie ricerche"); setShowNew(true); }}><Plus size={17}/> Nuova ricerca</button></div>
         {notice && <div className="notice"><ShieldCheck size={17}/><span>{notice}</span><button onClick={() => setNotice("")}><X size={16}/></button></div>}
         {!supabase && <div className="notice"><ShieldCheck size={17}/><span>Modalità locale: per salvare le ricerche in modo permanente configura le variabili Supabase e applica lo schema SQL incluso nel progetto.</span></div>}
-        {supabase && !signedIn && <form className="auth-strip" onSubmit={signIn}><div><b>Collega il tuo account</b><span>Accedi con un link sicuro inviato via email per sincronizzare le ricerche.</span></div><input type="email" required value={userEmail} onChange={e => setUserEmail(e.target.value)} placeholder="La tua email"/><button className="secondary-btn" disabled={authLoading}>{authLoading ? "Invio..." : "Invia link di accesso"}</button></form>}
+        {supabase && !signedIn && <form className="auth-strip" onSubmit={signIn}><div><b>{authMode === "signup" ? "Crea il tuo account" : "Accedi a FLIPRADAR"}</b><span>Usa email e password. Nessun link email viene inviato per il login.</span></div><input type="email" required value={userEmail} onChange={e => setUserEmail(e.target.value)} placeholder="La tua email"/><input type="password" required minLength={8} autoComplete={authMode === "signup" ? "new-password" : "current-password"} value={userPassword} onChange={e => setUserPassword(e.target.value)} placeholder="Password (almeno 8 caratteri)"/><button className="secondary-btn" disabled={authLoading}>{authLoading ? "Attendi..." : authMode === "signup" ? "Crea account" : "Accedi"}</button><button type="button" className="text-xs underline" onClick={() => setAuthMode(authMode === "signup" ? "signin" : "signup")}>{authMode === "signup" ? "Hai già un account? Accedi" : "Non hai un account? Registrati"}</button></form>}
         {activeNav === "Telegram" && <section className="panel searches-panel import-panel">
           <div className="panel-head"><div><h2>Collega Telegram</h2><p>Ricevi su Telegram gli aggiornamenti e importa nel tuo archivio gli annunci Vinted che inoltri al bot.</p></div><span className="soft-tag"><Send size={13}/> INTEGRAZIONE TELEGRAM</span></div>
-          {!signedIn ? <div className="no-results">Accedi prima a FLIPRADAR con il link inviato via email. Il collegamento Telegram richiede una sessione autenticata.</div> : <div className="import-content">
+          {!signedIn ? <div className="no-results">Accedi prima a FLIPRADAR. Il collegamento Telegram richiede una sessione autenticata.</div> : <div className="import-content">
             <div className="no-results">1. Premi il pulsante per generare un codice temporaneo. 2. Apri @FlipraderBot su Telegram e invia <b>/start CODICE</b>. Il codice è monouso e scade dopo 15 minuti.</div>
             <button className="primary-btn" type="button" onClick={generateTelegramCode} disabled={telegramLoading}>{telegramLoading ? "Generazione..." : "Genera codice di collegamento"}</button>
             {telegramCode && <div className="notice"><div><b>Codice: {telegramCode}</b><p>Invialo al bot come: /start {telegramCode}</p></div><button type="button" className="secondary-btn" onClick={() => navigator.clipboard.writeText(`/start ${telegramCode}`)}>Copia comando</button></div>}
@@ -340,7 +353,7 @@ export default function Dashboard() {
         </section>}
         <section className="panel searches-panel import-panel">
           <div className="panel-head"><div><h2>Importa annunci reali</h2><p>Inserisci manualmente i dati oppure carica un CSV. Non viene effettuato scraping automatico dei marketplace.</p></div><span className="soft-tag"><ShieldCheck size={13}/> IMPORT AUTORIZZATO</span></div>
-          {!signedIn ? <div className="no-results">Accedi con il link email per importare annunci nel tuo archivio personale.</div> : <div className="import-content">
+          {!signedIn ? <div className="no-results">Accedi per importare annunci nel tuo archivio personale.</div> : <div className="import-content">
             <div className="import-source"><label>Codice fonte<input value={importSource} onChange={e => setImportSource(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0,40))} placeholder="manual / vinted / ebay" /></label><p>Usa un codice descrittivo, ad esempio <b>manual</b>, <b>vinted</b> o <b>ebay</b>. Non attiva connessioni automatiche.</p></div>
             <form className="manual-import" onSubmit={importManualListing}>
               <div className="import-subtitle">Aggiungi un annuncio</div>

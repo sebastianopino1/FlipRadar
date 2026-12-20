@@ -157,12 +157,12 @@ Deno.serve(async (req: Request) => {
     await admin.from("telegram_bot_states").upsert({chat_id:String(chatId),user_id:connection.user_id,step:"category",payload:{},updated_at:new Date().toISOString()},{onConflict:"chat_id"});
     return json({method:"sendMessage",chat_id,text:"🧭 NUOVA RICERCA\n\nScegli una categoria scrivendone il nome:\n🎮 Gaming\n👟 Sneakers\n👕 Abbigliamento\n👜 Borse e accessori\n📱 Elettronica\n⌚ Orologi\n🏠 Casa\n📦 Altro\n\nPer interrompere: /annulla",reply_markup:{remove_keyboard:true}});
   }
-  if (/^\\/annulla(?:@\\w+)?$/i.test(text)) {
+  if (/^\/annulla(?:@\\w+)?$/i.test(text)) {
     await admin.from("telegram_bot_states").delete().eq("chat_id",String(chatId));
     return reply(chatId,"Procedura annullata. Quando vuoi, premi 📡 Nuova ricerca.");
   }
   const {data: wizardState} = await admin.from("telegram_bot_states").select("step,payload").eq("chat_id",String(chatId)).eq("user_id",connection.user_id).maybeSingle();
-  if (wizardState && !/^\\/(help|aiuto|menu|ricerche|occasioni|statistiche|stop)(?:@\\w+)?$/i.test(text)) {
+  if (wizardState && !/^\/(help|aiuto|menu|ricerche|occasioni|statistiche|stop)(?:@\\w+)?$/i.test(text)) {
     const payload = wizardState.payload ?? {};
     if (wizardState.step === "category") {
       payload.category = text.slice(0,80);

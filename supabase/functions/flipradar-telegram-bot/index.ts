@@ -155,7 +155,7 @@ Deno.serve(async (req: Request) => {
   // Procedura guidata Telegram per creare una ricerca senza comandi con parametri.
   if (text === "📡 Nuova ricerca") {
     await admin.from("telegram_bot_states").upsert({chat_id:String(chatId),user_id:connection.user_id,step:"category",payload:{},updated_at:new Date().toISOString()},{onConflict:"chat_id"});
-    return json({method:"sendMessage",chat_id,text:"🧭 NUOVA RICERCA\n\nScegli una categoria scrivendone il nome:\n🎮 Gaming\n👟 Sneakers\n👕 Abbigliamento\n👜 Borse e accessori\n📱 Elettronica\n⌚ Orologi\n🏠 Casa\n📦 Altro\n\nPer interrompere: /annulla",reply_markup:{remove_keyboard:true}});
+    return json({method:"sendMessage",chat_id,text:"🧭 NUOVA RICERCA\n\nScegli una categoria:",reply_markup:{keyboard:[[{text:"🎮 Gaming"},{text:"👟 Sneakers"}],[{text:"👕 Abbigliamento"},{text:"👜 Borse e accessori"}],[{text:"📱 Elettronica"},{text:"⌚ Orologi"}],[{text:"🏠 Casa"},{text:"📦 Altro"}],[{text:"❌ Annulla"}]],resize_keyboard:true,is_persistent:true}});
   }
   if (/^\/annulla(?:@\\w+)?$/i.test(text)) {
     await admin.from("telegram_bot_states").delete().eq("chat_id",String(chatId));
